@@ -26,6 +26,7 @@ export default async function handler(req, res) {
   // メンションが含まれるメッセージのみ返信
   const results = await Promise.all(events.map(async (event) => {
     console.log({event})
+    // グループでメンションを受け取った時
     if (
       event.type === 'message' &&
       event.message.type === 'text' &&
@@ -44,6 +45,18 @@ export default async function handler(req, res) {
         });
       }
     }
+    // ユーザーから直接メッセージを受け取った時
+    if (
+      event.type === 'message' &&
+      event.message.type === 'text' &&
+      event.source.type === 'user'
+    ) {
+      return client.replyMessage(event.replyToken, {
+        type: 'text',
+        text: '呼んだ？'
+      });
+    }
+
     return Promise.resolve(null);
   }));
 
