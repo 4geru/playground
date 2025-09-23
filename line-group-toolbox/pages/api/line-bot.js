@@ -23,13 +23,26 @@ export default async function handler(req, res) {
     return;
   }
 
-  // Echo bot: 受信メッセージをそのまま返信
+  // メンションが含まれるメッセージのみ返信
   const results = await Promise.all(events.map(async (event) => {
-    if (event.type === 'message' && event.message.type === 'text') {
-      return client.replyMessage(event.replyToken, {
-        type: 'text',
-        text: event.message.text,
-      });
+    console.log({event})
+    if (
+      event.type === 'message' &&
+      event.message.type === 'text' &&
+      event.message.mention &&
+      event.message.mention.mentionees &&
+      Array.isArray(event.message.mention.mentionees)
+    ) {
+      // mentionees の中に isSelf: true があれば bot へのメンション
+      const isMentioned = event.message.mention.mentionees.some(
+        (m) => m.isSelf === true
+      );
+      if (isMentioned) {
+        return client.replyMessage(event.replyToken, {
+          type: 'text',
+          text: '呼んだ？'
+        });
+      }
     }
     return Promise.resolve(null);
   }));
