@@ -51,10 +51,26 @@ export default async function handler(req, res) {
       event.message.type === 'text' &&
       event.source.type === 'user'
     ) {
-      return client.replyMessage(event.replyToken, {
-        type: 'text',
-        text: '呼んだ？'
-      });
+      const baseUrl = `https://literate-fishstick-gj9jpq95g6f949g-3000.app.github.dev`;
+      console.log({baseUrl})
+      return client.replyMessage(event.replyToken, [
+          {
+            type: 'text',
+            text: '呼んだ？',
+            sender: {
+              name: '天使',
+              iconUrl: `${baseUrl}/icon01.png`
+            }
+          },
+          {
+            type: 'text',
+            text: '呼んだ？',
+            sender: {
+              name: '悪魔',
+              iconUrl: `${baseUrl}/icon02.png`
+            }
+          }
+      ]);
     }
 
     return Promise.resolve(null);
