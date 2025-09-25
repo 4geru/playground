@@ -1,5 +1,4 @@
-
-import { Client, middleware } from '@line/bot-sdk';
+import { Client } from '@line/bot-sdk';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -10,22 +9,19 @@ const config = {
 
 const client = new Client(config);
 
-export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    res.status(405).send('Method Not Allowed');
-    return;
+export async function POST(request) {
+  let body;
+  try {
+    body = await request.json();
+  } catch (e) {
+    return new Response('Bad Request: Invalid JSON', { status: 400 });
   }
-
-  // LINE webhook event
-  const events = req.body.events;
+  const events = body?.events;
   if (!events) {
-    res.status(400).send('Bad Request');
-    return;
+    return new Response('Bad Request: No events', { status: 400 });
   }
 
-  // メンションが含まれるメッセージのみ返信
   const results = await Promise.all(events.map(async (event) => {
-    console.log({event})
     // グループでメンションを受け取った時
     if (
       event.type === 'message' &&
@@ -34,15 +30,15 @@ export default async function handler(req, res) {
       event.message.mention.mentionees &&
       Array.isArray(event.message.mention.mentionees)
     ) {
-      // mentionees の中に isSelf: true があれば bot へのメンション
       const isMentioned = event.message.mention.mentionees.some(
         (m) => m.isSelf === true
       );
       if (isMentioned) {
-        return client.replyMessage(event.replyToken, {
+        await client.replyMessage(event.replyToken, {
           type: 'text',
           text: '呼んだ？'
         });
+        return 'mentioned';
       }
     }
     // ユーザーから直接メッセージを受け取った時
@@ -52,8 +48,7 @@ export default async function handler(req, res) {
       event.source.type === 'user'
     ) {
       const baseUrl = `https://literate-fishstick-gj9jpq95g6f949g-3000.app.github.dev`;
-      console.log({baseUrl})
-      return client.replyMessage(event.replyToken, [
+      await client.replyMessage(event.replyToken, [
           {
             type: 'text',
             text: '呼んだ？',
@@ -71,10 +66,13 @@ export default async function handler(req, res) {
             }
           }
       ]);
+      return 'user';
     }
-
-    return Promise.resolve(null);
+    return null;
   }));
 
-  res.status(200).json({ results });
+  return new Response(JSON.stringify({ results }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  });
 }
